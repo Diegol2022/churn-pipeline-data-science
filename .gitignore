@@ -1,0 +1,24 @@
+# Entornos y secretos
+.venv/
+venv/
+config/.env
+.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Artefactos generados por el pipeline (se recrean con `python main.py`)
+data/raw/*
+data/processed/*
+data/*.db
+models/*.joblib
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
