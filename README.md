@@ -125,9 +125,25 @@ También se puede retomar desde una etapa: `python main.py --desde train`.
 
 ### Tests
 
+El proyecto incluye tests automáticos escritos con [pytest](https://docs.pytest.org/).
+Cada test corre una parte del pipeline con datos de ejemplo y comprueba que el
+resultado sea el esperado. No necesitan internet ni datos descargados: usan un
+dataset mínimo armado en el propio test y una base SQLite temporal.
+
 ```bash
 pytest
 ```
+
+Están en [`tests/test_pipeline.py`](tests/test_pipeline.py) y cubren cada etapa:
+
+| Test | Etapa | Qué verifica |
+|---|---|---|
+| `test_limpiar_tipos_y_nulos` | ETL (Polars) | Convierte bien los tipos y pasa los `cargo_total` en blanco a 0 |
+| `test_enriquecer_con_duckdb` | ETL (DuckDB) | Calcula bien las variables nuevas, como `cantidad_servicios` |
+| `test_enriquecer_rechaza_duplicados` | ETL (DuckDB) | Frena con un error si hay clientes con el ID repetido |
+| `test_validar_csv_columnas_faltantes` | Ingesta | Rechaza un CSV al que le faltan columnas |
+| `test_persistencia_y_lectura` | Base de datos | Guarda los datos en SQLite y los lee igual que como entraron |
+| `test_seleccion_descarta_modelos_con_overfitting` | Modelo | Descarta los modelos con una brecha entre train y test mayor a 0,05 |
 
 ### Consultar las predicciones
 
