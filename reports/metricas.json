@@ -1,5 +1,5 @@
 {
-  "fecha_utc": "2026-11-27T02:59:19+00:00",
+  "fecha_utc": "2026-12-13T23:53:18+00:00",
   "filas": {
     "total": 7043,
     "train": 5634,
@@ -8,7 +8,7 @@
   "mejor_modelo": {
     "clasificador": "RandomForestClassifier",
     "class_weight": "balanced",
-    "max_depth": 8,
+    "max_depth": 10,
     "min_samples_leaf": 20,
     "n_estimators": 300
   },
@@ -16,44 +16,44 @@
   "criterio_seleccion": "mejor F1 de CV con brecha train-validación <= 0.05",
   "cv_5_folds": {
     "roc_auc": {
-      "media": 0.8459,
-      "desvio": 0.0159
+      "media": 0.8465,
+      "desvio": 0.0161
     },
     "f1": {
-      "media": 0.6358,
-      "desvio": 0.0198
+      "media": 0.6375,
+      "desvio": 0.0169
     },
     "recall": {
-      "media": 0.7819,
-      "desvio": 0.0235
+      "media": 0.7866,
+      "desvio": 0.021
     },
     "precision": {
-      "media": 0.5364,
-      "desvio": 0.0247
+      "media": 0.5365,
+      "desvio": 0.0224
     }
   },
   "train": {
-    "accuracy": 0.7776,
-    "precision": 0.555,
-    "recall": 0.8174,
-    "f1": 0.6611,
-    "roc_auc": 0.8766
+    "accuracy": 0.7799,
+    "precision": 0.5575,
+    "recall": 0.8274,
+    "f1": 0.6661,
+    "roc_auc": 0.88
   },
   "test": {
-    "accuracy": 0.7622,
-    "precision": 0.536,
-    "recall": 0.7754,
-    "f1": 0.6339,
-    "roc_auc": 0.8454
+    "accuracy": 0.7566,
+    "precision": 0.5284,
+    "recall": 0.7701,
+    "f1": 0.6268,
+    "roc_auc": 0.8452
   },
   "matriz_confusion_test": {
-    "VN": 784,
-    "FP": 251,
-    "FN": 84,
-    "VP": 290
+    "VN": 778,
+    "FP": 257,
+    "FN": 86,
+    "VP": 288
   },
   "overfitting": {
-    "brecha_f1_train_test": 0.0272,
+    "brecha_f1_train_test": 0.0393,
     "umbral": 0.05,
     "hay_overfitting": false
   }

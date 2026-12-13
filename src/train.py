@@ -68,11 +68,22 @@ def construir_pipeline() -> Pipeline:
     ])
 
 
+def grilla_regularizacion(valores_c: list[float]) -> dict:
+    """Grilla de regularización de la Regresión Logística.
+
+    Scikit-Learn 1.10 reemplazó ``C`` por ``alpha = 1 / C`` (mismo modelo). Se usa el
+    parámetro que tenga la versión instalada, así el código funciona en ambas.
+    """
+    if "alpha" in LogisticRegression().get_params():
+        return {"clasificador__alpha": [1 / c for c in valores_c]}
+    return {"clasificador__C": valores_c}
+
+
 def grilla_hiperparametros() -> list[dict]:
     return [
         {
             "clasificador": [LogisticRegression(max_iter=2000, random_state=config.RANDOM_STATE)],
-            "clasificador__C": [0.01, 0.1, 1.0, 10.0],
+            **grilla_regularizacion([0.01, 0.1, 1.0, 10.0]),
             "clasificador__class_weight": [None, "balanced"],
         },
         {

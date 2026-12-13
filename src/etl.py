@@ -82,20 +82,29 @@ def limpiar(df: pl.DataFrame) -> pl.DataFrame:
     return df
 
 
+def consultar_escalar(con: duckdb.DuckDBPyConnection, query: str):
+    """Devuelve el primer valor de una consulta SQL.
+
+    Usa ``limit(1).fetchall()`` porque DuckDB 2.0 eliminó ``fetchone()`` de las
+    relaciones; esta forma funciona igual en DuckDB 1.x y 2.x.
+    """
+    return con.sql(query).limit(1).fetchall()[0][0]
+
+
 def enriquecer_con_duckdb(df: pl.DataFrame) -> pl.DataFrame:
     """Controles de calidad y nuevas variables en SQL con DuckDB."""
     con = duckdb.connect()
     con.register("clientes", df)
 
-    duplicados = con.sql(
-        "SELECT COUNT(*) - COUNT(DISTINCT customer_id) FROM clientes"
-    ).fetchone()[0]
+    duplicados = consultar_escalar(
+        con, "SELECT COUNT(*) - COUNT(DISTINCT customer_id) FROM clientes"
+    )
     if duplicados:
         raise ValueError(f"Hay {duplicados} customer_id duplicados en los datos")
 
-    negativos = con.sql(
-        "SELECT COUNT(*) FROM clientes WHERE cargo_mensual < 0 OR antiguedad_meses < 0"
-    ).fetchone()[0]
+    negativos = consultar_escalar(
+        con, "SELECT COUNT(*) FROM clientes WHERE cargo_mensual < 0 OR antiguedad_meses < 0"
+    )
     if negativos:
         raise ValueError(f"Hay {negativos} filas con valores negativos")
 
@@ -117,6 +126,7 @@ def enriquecer_con_duckdb(df: pl.DataFrame) -> pl.DataFrame:
         FROM clientes
         ORDER BY customer_id
     """).pl()
+    con.register("resultado", resultado)
 
     resumen = con.sql("""
         SELECT tipo_contrato, COUNT(*) AS clientes, ROUND(AVG(churn) * 100, 1) AS tasa_churn_pct

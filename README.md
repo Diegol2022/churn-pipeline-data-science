@@ -59,7 +59,9 @@ datos están en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Instalación
 
-**Requisitos:** Python 3.10 o superior (recomendado 3.12) y Git.
+**Requisitos:** Python 3.10 o superior y Git. Probado con Python 3.10 (DuckDB 1.5) y
+Python 3.15 (DuckDB 2.0). `requirements.txt` fija un rango de versiones con cota superior
+para cada librería, así una versión mayor futura no rompe la instalación.
 
 ```bash
 git clone https://github.com/Diegol2022/churn-pipeline-data-science.git
@@ -145,6 +147,28 @@ Están en [`tests/test_pipeline.py`](tests/test_pipeline.py) y cubren cada etapa
 | `test_persistencia_y_lectura` | Base de datos | Guarda los datos en SQLite y los lee igual que como entraron |
 | `test_seleccion_descarta_modelos_con_overfitting` | Modelo | Descarta los modelos con una brecha entre train y test mayor a 0,05 |
 
+### Checklist: validar el pipeline en un entorno limpio
+
+Para comprobar que el proyecto es reproducible desde cero, como lo haría otra persona
+que clona el repo:
+
+- [ ] Clonar el repo en una carpeta nueva (sin `.venv`, `data/churn.db` ni archivos generados).
+- [ ] Crear un entorno virtual nuevo y activarlo (ver [Instalación](#instalación)).
+- [ ] `pip install -r requirements.txt` termina sin errores.
+- [ ] `pytest` muestra **6 passed**.
+- [ ] `python main.py` termina con `Pipeline completo` y sin líneas `ERROR`.
+- [ ] Se generaron `data/raw/telco_churn_raw.csv`, `data/processed/telco_churn_procesado.parquet`,
+      `data/churn.db` y `models/modelo_churn.joblib`.
+- [ ] La base tiene 7.043 filas en `clientes` y en `predicciones`:
+  ```bash
+  python -c "import sqlite3; c=sqlite3.connect('data/churn.db'); print([c.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in ('clientes','predicciones')])"
+  ```
+- [ ] `reports/metricas.json` muestra `"hay_overfitting": false` y métricas de test parecidas
+      a las de la sección [Resultados](#resultados).
+
+Si ya tenías una base de una corrida anterior, borrá `data/churn.db` antes de ejecutar
+`python main.py`. La carga es idempotente, pero así la validación arranca realmente desde cero.
+
 ### Consultar las predicciones
 
 Las predicciones quedan en la tabla `predicciones` de `data/churn.db`. Por ejemplo, los
@@ -160,30 +184,35 @@ python -c "import sqlite3; c=sqlite3.connect('data/churn.db'); [print(r) for r i
 de Regresión Logística y Random Forest, optimizando F1. Para evitar overfitting, solo
 se aceptan combinaciones con una brecha train-validación ≤ 0,05.
 
-**Modelo elegido:** `RandomForestClassifier(n_estimators=300, max_depth=8, min_samples_leaf=20, class_weight="balanced")`
+**Modelo elegido:** `RandomForestClassifier(n_estimators=300, max_depth=10, min_samples_leaf=20, class_weight="balanced")`
 
 | Métrica | CV (5 folds) | Train | **Test** (1.409 clientes) |
 |---|---|---|---|
-| Accuracy | — | 0,778 | **0,762** |
-| Precision | 0,536 ± 0,025 | 0,555 | **0,536** |
-| Recall | 0,782 ± 0,024 | 0,817 | **0,775** |
-| F1 | 0,636 ± 0,020 | 0,661 | **0,634** |
-| ROC-AUC | 0,846 ± 0,016 | 0,877 | **0,845** |
+| Accuracy | — | 0,780 | **0,757** |
+| Precision | 0,537 ± 0,022 | 0,558 | **0,528** |
+| Recall | 0,787 ± 0,021 | 0,827 | **0,770** |
+| F1 | 0,638 ± 0,017 | 0,666 | **0,627** |
+| ROC-AUC | 0,847 ± 0,016 | 0,880 | **0,845** |
 
-**Matriz de confusión (test):** VN = 784 · FP = 251 · FN = 84 · VP = 290
+**Matriz de confusión (test):** VN = 778 · FP = 257 · FN = 86 · VP = 288
+
+> Resultados obtenidos con Python 3.15, scikit-learn 1.10 y DuckDB 2.0. Con versiones
+> anteriores de las librerías (por ejemplo, Python 3.10 con scikit-learn 1.7) los números
+> pueden variar en el tercer decimal y el GridSearch puede elegir otra profundidad del
+> Random Forest, siempre sin overfitting.
 
 ![Evaluación del modelo](reports/evaluacion_modelo.png)
 
 ### Interpretación
 
-- **Sin overfitting evidente:** la brecha de F1 entre train y test es de 0,027, y el
-  desempeño en test coincide con la validación cruzada.
-- **El modelo detecta el 77,5 % de los clientes que se van** (290 de 374). Para este
+- **Sin overfitting evidente:** la brecha de F1 entre train y test es de 0,039 (por debajo
+  del umbral de 0,05), y el desempeño en test coincide con la validación cruzada.
+- **El modelo detecta el 77 % de los clientes que se van** (288 de 374). Para este
   negocio el recall es la métrica clave: un falso negativo es un cliente perdido sin
   chance de retenerlo, mientras que un falso positivo solo cuesta una acción de retención
   de más.
 - Frente a la Regresión Logística base de la pre-entrega (recall 0,575), los falsos
-  negativos bajan de 159 a 84.
+  negativos bajan de 159 a 86.
 - El ETL muestra que el **tipo de contrato** es el factor más fuerte: 42,7 % de churn en
   contratos mes a mes contra 2,8 % en contratos de dos años.
 
